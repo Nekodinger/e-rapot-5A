@@ -83,12 +83,12 @@ const lets = s => h('span', { cls: 'lets' }, [['A', lvA(s), `Absensi: ${absn(s)}
 const spark = s => h('span', { style: 'display:inline-flex;gap:2px;align-items:flex-end;height:26px' }, s.v.map((v, j) => h('i', { style: `width:5px;border-radius:2px 2px 0 0;height:${Math.max(3, (v[3] - 50) / 50 * 26)}px;background:${v[3] < KKM ? 'var(--red)' : 'var(--c0)'}`, tip: () => ({ b: String(v[3]), rows: [[null, D.subjects[j].name]] }) })));
 
 /* ---------- halaman kelas ---------- */
-function notes(s) {
+function notes(s, exam = true) {
   const b = below(s), o = [];
   if (b.length) o.push([`${b.length} mapel < KKM`, b.length >= 3 ? 'r' : 'o']);
   if (lvA(s)) o.push([`${absn(s)} hari absen`, SC[lvA(s)]]);
   if (s.a) o.push([`Alpa ${s.a}`, 'r']);
-  const dr = mean(s.v.map(v => v[2] - v[1])); if (dr <= -10) o.push([`SAS ${sg(dr)} dari STS`, 'o']);
+  const dr = mean(s.v.map(v => v[2] - v[1])); if (exam && dr <= -10) o.push([`SAS ${sg(dr)} dari STS`, 'o']);
   return o;
 }
 function hero() {
@@ -259,16 +259,16 @@ function secCmp() {
 /* ---------- halaman siswa ---------- */
 function pageStudent(s) {
   const S = D.students, i = S.indexOf(s), l = lv(s), b = below(s), J = D.subjects.map((_, j) => j), cm = J.map(j => mean(col(j, 3)));
-  const rel = [...J].sort((a, c) => (s.v[c][3] - cm[c]) - (s.v[a][3] - cm[a])), sts = mean(s.v.map(v => v[1])), sas = mean(s.v.map(v => v[2])), ca = mean(S.map(raw));
+  const rel = [...J].sort((a, c) => (s.v[c][3] - cm[c]) - (s.v[a][3] - cm[a])), ca = mean(S.map(raw));
   const best = [...J].sort((a, c) => s.v[c][3] - s.v[a][3]).slice(0, 3), low = [...J].sort((a, c) => s.v[a][3] - s.v[c][3]).slice(0, 3), drop = [...J].sort((a, c) => (s.v[a][2] - s.v[a][1]) - (s.v[c][2] - s.v[c][1]))[0], dv = s.v[drop][2] - s.v[drop][1];
   const nav = (d, t, icn) => h('button', { cls: 'btn', disabled: !S[i + d], onclick: () => go(S[i + d]), 'aria-label': t }, d < 0 && ic(icn), t, d > 0 && ic(icn));
   const names = a => a.map(j => `${D.subjects[j].short} (${s.v[j][3]})`).join(', ');
   return [
     h('div', { cls: 'ctl noprint noshow', style: 'margin:18px 0 -6px' }, h('a', { cls: 'btn', href: '#/' }, ic('home'), 'Kelas ' + D.kelas), h('select', { cls: 'fld', 'aria-label': 'Pilih siswa', onchange: e => go(S[+e.target.value]) }, S.map((o, q) => h('option', { value: q, selected: o === s }, nm(o)))), nav(-1, 'Sebelumnya', 'left'), nav(1, 'Berikutnya', 'right'), h('button', { cls: 'btn', onclick: () => print() }, ic('print'), 'Cetak / PDF')),
-    h('section', { cls: 'card hero' }, h('div', { cls: 'badge' }, ini(s)), h('div', { cls: 'mid' }, h('div', { cls: 'muted sm' }, `Student 360 · ${D.school} · Semester ${D.semester} ${D.year}`), h('h1', null, nm(s)), h('div', { cls: 'chips' }, chip('Kelas ' + D.kelas, 'b'), !mask && chip('NIS ' + s.nis), chip(ST[l], SC[l]), notes(s).map(x => chip(...x)))), h('div', null, lets(s), h('div', { cls: 'muted sm', style: 'margin-top:6px' }, 'Absensi, Capaian, Ujian'))),
+    h('section', { cls: 'card hero' }, h('div', { cls: 'badge' }, ini(s)), h('div', { cls: 'mid' }, h('div', { cls: 'muted sm' }, `Student 360 · ${D.school} · Semester ${D.semester} ${D.year}`), h('h1', null, nm(s)), h('div', { cls: 'chips' }, chip('Kelas ' + D.kelas, 'b'), !mask && chip('NIS ' + s.nis), chip(ST[l], SC[l]), notes(s, false).map(x => chip(...x)))), h('div', null, lets(s), h('div', { cls: 'muted sm', style: 'margin-top:6px' }, 'Absensi, Capaian, Ujian'))),
     tabs([['profil', 'gauge', 'Ringkasan'], ['posisi', 'target', 'Nilai rapor'], ['komponen', 'activity', 'Sumatif, STS, SAS'], ['rincian', 'file', 'Rincian nilai']]),
     card('profil', 'gauge', 'Ringkasan ' + first(s), null,
-      h('div', { cls: 'tiles' }, tile('Rata-rata rapor', f1(raw(s)), `${sg(raw(s) - ca)} dari rata-rata kelas ${f1(ca)}`, raw(s) < KKM ? 'r' : ''), tile('Di bawah KKM', b.length, `dari ${J.length} mapel`, b.length ? 'r' : 'g'), tile('Rata-rata SAS', f1(sas), `${sg(sas - sts)} dari STS`), tile('Absen', absn(s) + ' hari', `Sakit ${s.s}, izin ${s.i}, alpa ${s.a}`)),
+      h('div', { cls: 'tiles' }, tile('Rata-rata rapor', f1(raw(s)), `${sg(raw(s) - ca)} dari rata-rata kelas ${f1(ca)}`, raw(s) < KKM ? 'r' : ''), tile('Di bawah KKM', b.length, `dari ${J.length} mapel`, b.length ? 'r' : 'g'), tile('Absen', absn(s) + ' hari', `Sakit ${s.s}, izin ${s.i}, alpa ${s.a}`)),
       h('div', { cls: 'two', style: 'margin-top:22px' }, h('div', null, h('p', { cls: 'sub' }, 'Kekuatan dan area perbaikan'), h('ul', { cls: 'list' },
         li('star', 'g', 'Nilai tertinggi: ' + names(best) + '.'),
         s.v[rel[0]][3] > cm[rel[0]] && li('up', 'g', `Paling unggul dibanding kelas di ${D.subjects[rel[0]].short}, ${sg(s.v[rel[0]][3] - cm[rel[0]])} poin dari rata-rata.`),
