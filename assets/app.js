@@ -329,17 +329,19 @@ async function open(rawKey) {
   D = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64(E.iv) }, key, b64(E.ct))));
   W = D.students.every(s => s.v.every(v => Math.round(+(0.6 * v[0] + 0.2 * v[1] + 0.2 * v[2]).toFixed(4)) === v[3]));
 }
-async function derive(pw) {
-  const E = window.LEDGER_ENC, k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveBits']);
-  return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: b64(E.salt), iterations: E.iter }, k, 256));
+async function unlock(pw) {
+  const r = await fetch('/api/unlock', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ password: pw }) });
+  if (r.status === 401) throw new Error('Password salah. Periksa huruf besar dan kecil.');
+  if (!r.ok) throw new Error('Server belum bisa memeriksa password. Coba lagi sebentar.');
+  return b64((await r.json()).key);
 }
 function login() {
   document.title = 'Class 360';
   const inp = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', required: true }), err = h('div', { cls: 'err', role: 'alert' }), btn = h('button', { cls: 'go' }, 'Buka');
   app.replaceChildren(h('div', { cls: 'login' }, h('form', { onsubmit: async e => {
     e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Membuka…';
-    try { const k = await derive(inp.value); await open(k); store.set('k360', btoa(String.fromCharCode(...k))); lastView = ''; render(); }
-    catch { D = null; err.textContent = crypto.subtle ? 'Password salah. Periksa huruf besar dan tanda hubung.' : 'Buka lewat https agar data bisa dibuka.'; btn.disabled = false; btn.textContent = 'Buka'; inp.select(); }
+    try { const k = await unlock(inp.value); await open(k); store.set('k360', btoa(String.fromCharCode(...k))); lastView = ''; render(); }
+    catch (x) { D = null; err.textContent = x.message.startsWith('Password') || x.message.startsWith('Server') ? x.message : 'Data tidak bisa dibuka. Periksa koneksi internet.'; btn.disabled = false; btn.textContent = 'Buka'; inp.select(); }
   } }, h('span', { cls: 'logo' }, ic('school')), h('h1', null, 'Class 360'), h('p', { cls: 'muted' }, 'Khusus guru. Masukkan password untuk membuka data kelas.'), h('label', { for: 'pw' }, 'Password'), inp, btn, err)));
   inp.focus();
 }
