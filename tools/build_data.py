@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""Ubah ledger rapor (.xlsx) menjadi assets/data.js yang terenkripsi.
+"""Enkripsi ledger rapor (.xlsx) menjadi assets/data.js, atau buat hash password.
 
-Pakai:
     pip install openpyxl cryptography
-    python tools/build_data.py path/ke/ledger.xlsx
+    python tools/build_data.py ledger.xlsx    # data baru
+    python tools/build_data.py --password     # password baru
 
-Password diminta saat dijalankan (atau lewat variabel lingkungan LEDGER_PASSWORD).
-File .xlsx asli tidak pernah ikut dipublikasikan.
+Kunci data dibaca dari variabel lingkungan LEDGER_KEY. Bila kosong, kunci baru
+dibuat dan harus disimpan di Vercel. File .xlsx asli tidak pernah dipublikasikan.
 """
-import base64, getpass, json, os, re, sys
+import base64, getpass, hashlib, json, os, re, sys
 from pathlib import Path
 
 import openpyxl
-from cryptography.hazmat.primitives import hashes
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
-from cryptography.hazmat.primitives.kdf.pbkdf2 import PBKDF2HMAC
 
-ITER = 600_000
 OUT = Path(__file__).resolve().parent.parent / "assets" / "data.js"
 SHORT = {
     "Pendidikan Agama Islam": "PAI", "Pendidikan Pancasila": "Pancasila",
@@ -73,20 +70,26 @@ def parse(path):
             "year": year.group(0) if year else "", "subjects": subjects, "students": students}
 
 
+b64 = lambda b: base64.b64encode(b).decode()
+
+
 def main():
     if len(sys.argv) != 2:
         sys.exit(__doc__)
+    if sys.argv[1] == "--password":
+        pw = os.environ.get("LEDGER_PASSWORD") or getpass.getpass("Password website: ")
+        salt = os.urandom(16)
+        h = hashlib.scrypt(pw.encode(), salt=salt, n=32768, r=8, p=1, maxmem=64 * 1024 * 1024, dklen=32)
+        print(f"LEDGER_PASS={b64(salt)}:{b64(h)}")
+        return
     data = parse(sys.argv[1])
-    pw = os.environ.get("LEDGER_PASSWORD") or getpass.getpass("Password website: ")
-    if len(pw) < 12:
-        sys.exit("Password minimal 12 karakter, karena data terenkripsi bisa diunduh siapa saja.")
-    salt, iv = os.urandom(16), os.urandom(12)
-    key = PBKDF2HMAC(hashes.SHA256(), 32, salt, ITER).derive(pw.encode())
+    env = os.environ.get("LEDGER_KEY")
+    key, iv = base64.b64decode(env) if env else os.urandom(32), os.urandom(12)
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
-    b64 = lambda b: base64.b64encode(b).decode()
-    OUT.write_text("window.LEDGER_ENC=" + json.dumps(
-        {"iter": ITER, "salt": b64(salt), "iv": b64(iv), "ct": b64(AESGCM(key).encrypt(iv, raw, None))}) + ";\n")
+    OUT.write_text("window.LEDGER_ENC=" + json.dumps({"iv": b64(iv), "ct": b64(AESGCM(key).encrypt(iv, raw, None))}) + ";\n")
     print(f"OK: {len(data['students'])} siswa, {len(data['subjects'])} mapel -> {OUT}")
+    if not env:
+        print(f"LEDGER_KEY={b64(key)}")
 
 
 if __name__ == "__main__":
