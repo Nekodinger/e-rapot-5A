@@ -2,22 +2,30 @@
 
 Dashboard nilai rapor per kelas dan per siswa, dibuat dari ledger rapor. HTML, CSS, dan JavaScript biasa, tanpa proses build.
 
-Data siswa di `assets/data.js` terenkripsi (AES-256-GCM, kunci dari password dengan PBKDF2 600.000 iterasi). Tanpa password, isinya tidak bisa dibaca.
+Data siswa di `assets/data.js` terenkripsi (AES-256-GCM) dengan kunci acak. Kunci itu hanya ada di Vercel dan dikirim oleh `api/unlock.js` setelah password benar. Website hanya berjalan di Vercel.
 
 ## Publikasi
 
 Repository ini terhubung ke Vercel. Setiap perubahan di branch `main` otomatis diperbarui di website.
 
-Repository ini **Public**, jadi `assets/data.js` bisa diunduh siapa saja. Yang melindungi isinya hanya password, maka pakai password yang panjang dan acak.
+Repository ini **Public**. Jangan menulis `LEDGER_KEY`, `LEDGER_PASS`, atau password di sini.
 
-## Mengganti password atau memakai ledger lain
+## Mengganti password
+
+```
+python tools/build_data.py --password
+```
+
+Salin hasilnya ke variabel `LEDGER_PASS` di Vercel (Project > Settings > Environment Variables), lalu Redeploy. File di GitHub tidak perlu diubah.
+
+## Memakai ledger lain
 
 ```
 pip install openpyxl cryptography
 python tools/build_data.py "path/ke/ledger.xlsx"
 ```
 
-Masukkan password baru (minimal 12 karakter), lalu unggah ulang `assets/data.js`. Ledger kelas lain dengan format kolom yang sama bisa langsung dipakai. Versi data lama yang pernah tersimpan di GitHub tetap bisa dibuka dengan password lama.
+Unggah `assets/data.js` yang baru, simpan `LEDGER_KEY` yang tercetak ke Vercel, lalu Redeploy. Format kolom ledger harus sama.
 
 ## Aturan yang dipakai
 
