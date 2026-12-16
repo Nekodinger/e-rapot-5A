@@ -165,3 +165,15 @@ body.present .pbar{display:flex;position:fixed;left:0;right:0;bottom:0;height:58
 @media print{@page{size:A4;margin:11mm}body{background:#fff;font-size:11px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.top,.tabs,.noprint{display:none!important}.card{box-shadow:none;break-inside:avoid;margin-top:10px;padding:12px}.wrap{max-width:none;padding:0}.tile .v{font-size:18px}.srow{min-height:23px}td{padding:4px 8px}.two{grid-template-columns:1fr 1fr;gap:20px}.tiles{grid-template-columns:repeat(3,1fr);gap:8px}.hero{padding:12px;flex-wrap:nowrap}.badge{padding:12px;min-width:80px}.list li{padding:6px 0}footer.wrap{padding:8px 0}}
 .kpi{grid-template-columns:repeat(auto-fit,minmax(140px,1fr))}.t4{grid-template-columns:repeat(auto-fit,minmax(110px,1fr))}
 .pwbox{position:relative}.login .pwbox input{padding-right:48px}.login .pwbox input::-ms-reveal{display:none}.see{position:absolute;right:4px;top:0;bottom:0;margin:auto;width:40px;height:40px;border:0;background:none;display:grid;place-items:center;color:var(--ink2);border-radius:8px}.see:hover{color:var(--ink)}
+.sq{width:12px;height:12px;border-radius:3px;background:var(--c);display:inline-block;flex:none}
+.grow{display:grid;grid-template-columns:116px minmax(0,1fr);gap:14px;align-items:center;padding:4px 0}.grow.wr{grid-template-columns:116px minmax(0,1fr) 62px}
+.grow .n{font-weight:500}.grow .v{text-align:right;font-weight:700}.grow.hd{padding:0;color:var(--ink2);font-size:12.5px}
+.plot{position:relative;margin-right:40px;padding:3px 0;background:linear-gradient(90deg,#c2c8d2 1px,transparent 1px)}
+.plot.multi{display:grid;gap:2px}.gb{position:relative;height:20px}.plot.multi .gb{height:14px}
+.gb i{position:absolute;inset:0 auto 0 0;background:var(--c);border-radius:0 4px 4px 0;transition:width .45s}.grow:hover .gb i{filter:brightness(1.08)}
+.gb b{position:absolute;top:50%;transform:translateY(-50%);margin-left:7px;font-size:13.5px;line-height:1;font-variant-numeric:tabular-nums;background:#fff;padding:1px 2px;z-index:1}.plot.multi .gb b{font-size:12px}
+.plot .tick{top:-1px;bottom:-1px;width:3px;margin-left:-1.5px;box-shadow:0 0 0 1.5px #fff;z-index:2}.grow .axis{margin-right:40px}
+.cmt+.cmt{border-top:1px solid var(--line);margin-top:14px;padding-top:14px}.cmt p:last-child{font-size:15px;line-height:1.65;white-space:pre-line;max-width:85ch}
+@media(max-width:640px){.grow{grid-template-columns:88px minmax(0,1fr);gap:8px}.grow.wr{grid-template-columns:88px minmax(0,1fr) 46px}.plot,.grow .axis{margin-right:34px}}
+@media print{.grow{padding:2px 0}.gb{height:14px}.plot.multi .gb{height:9px}.plot.multi .gb b{font-size:9px}}
+body.present .plot.multi .gb{height:11px}body.present .plot.multi{padding:1px 0}body.present .grow{padding:3px 0}
