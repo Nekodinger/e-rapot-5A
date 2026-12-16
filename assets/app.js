@@ -337,12 +337,16 @@ async function unlock(pw) {
 }
 function login() {
   document.title = 'Class 360';
-  const inp = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', required: true }), err = h('div', { cls: 'err', role: 'alert' }), btn = h('button', { cls: 'go' }, 'Buka');
+  const inp = h('input', { type: 'password', id: 'pw', autocomplete: 'current-password', autocapitalize: 'none', autocorrect: 'off', spellcheck: 'false', required: true }), err = h('div', { cls: 'err', role: 'alert' }), btn = h('button', { cls: 'go' }, 'Buka');
+  const see = h('button', { cls: 'see', type: 'button', 'aria-label': 'Tampilkan password', title: 'Tampilkan password', onclick: () => {
+    const on = inp.type === 'password', t = on ? 'Sembunyikan password' : 'Tampilkan password';
+    inp.type = on ? 'text' : 'password'; see.replaceChildren(ic(on ? 'eyeoff' : 'eye')); see.setAttribute('aria-label', t); see.title = t; inp.focus();
+  } }, ic('eye'));
   app.replaceChildren(h('div', { cls: 'login' }, h('form', { onsubmit: async e => {
     e.preventDefault(); err.textContent = ''; btn.disabled = true; btn.textContent = 'Membuka…';
     try { const k = await unlock(inp.value); await open(k); store.set('k360', btoa(String.fromCharCode(...k))); lastView = ''; render(); }
-    catch (x) { D = null; err.textContent = x.message.startsWith('Password') || x.message.startsWith('Server') ? x.message : 'Data tidak bisa dibuka. Periksa koneksi internet.'; btn.disabled = false; btn.textContent = 'Buka'; inp.select(); }
-  } }, h('span', { cls: 'logo' }, ic('school')), h('h1', null, 'Class 360'), h('p', { cls: 'muted' }, 'Khusus guru. Masukkan password untuk membuka data kelas.'), h('label', { for: 'pw' }, 'Password'), inp, btn, err)));
+    catch (x) { D = null; err.textContent = x.message.startsWith('Password') || x.message.startsWith('Server') ? x.message : 'Server tidak bisa dihubungi. Muat ulang halaman dengan Ctrl+Shift+R, lalu coba lagi.'; btn.disabled = false; btn.textContent = 'Buka'; inp.select(); }
+  } }, h('span', { cls: 'logo' }, ic('school')), h('h1', null, 'Class 360'), h('p', { cls: 'muted' }, 'Khusus guru. Masukkan password untuk membuka data kelas.'), h('label', { for: 'pw' }, 'Password'), h('div', { cls: 'pwbox' }, inp, see), btn, err)));
   inp.focus();
 }
 (async () => { const k = store.get('k360'); if (k) try { await open(b64(k)); } catch { D = null; store.del('k360'); } render(); })();
