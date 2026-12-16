@@ -47,7 +47,7 @@ const hideTip = () => { tipBox.hidden = true; };
 
 /* ---------- state ---------- */
 let D = null, KKM = 75, mask = false, present = false, cur = 0;
-const ui = { filter: 'all', q: '', sort: 'rank', dir: 1, subj: 3, comp: 3, heat: 3, hsort: 'rank', cmp: [0, 1] };
+const ui = { filter: 'all', q: '', sort: 'no', dir: 1, subj: 3, comp: 3, heat: 3, hsort: 'name', cmp: [0, 1] };
 
 const nm = s => mask ? 'Siswa ' + String(s.no).padStart(2, '0') : s.name;
 const first = s => mask ? nm(s) : s.name.split(' ').slice(0, 2).join(' ');
@@ -134,7 +134,7 @@ function pageClass() {
     h('p', { cls: 'sub' }, 'Temuan'), h('ul', { cls: 'list' }, findings().map(x => li(...x))),
     note('Status siswa diambil dari yang terberat antara A (absensi) dan C (capaian rapor). U adalah peringatan dini dan tidak mengubah status. Ambang hari absen dipakai karena ledger tidak memuat jumlah hari efektif.'));
   const fu = card('tindak-lanjut', 'bell', 'Perlu tindak lanjut', chip(g[0].length, 'r'),
-    g[0].length ? h('ul', { cls: 'list' }, [...g[0]].sort((a, b) => below(b).length - below(a).length || absn(b) - absn(a)).map(s => h('li', null, av(s), h('div', null, link(s, h('b', null, nm(s))), h('div', { cls: 'chips', style: 'margin-top:4px' }, notes(s).map(x => chip(...x))))))) : h('p', { cls: 'muted' }, 'Tidak ada siswa di kategori ini.'));
+    g[0].length ? h('ul', { cls: 'list' }, g[0].map(s => h('li', null, av(s), h('div', null, link(s, h('b', null, nm(s))), h('div', { cls: 'chips', style: 'margin-top:4px' }, notes(s).map(x => chip(...x))))))) : h('p', { cls: 'muted' }, 'Tidak ada siswa di kategori ini.'));
   const same = D.subjects.filter((_, j) => S.every(s => s.v[j][1] === s.v[j][2])), tied = S.filter(s => ties(s).length);
   const rec = h('section', { cls: 'card noshow' }, h('div', { cls: 'ch' }, h('span', { cls: 'ib' }, ic('id')), h('h2', null, 'Catatan data')),
     h('dl', { cls: 'dl' }, [['Sekolah', D.school], ['Kelas', D.kelas], ['Semester', `${D.semester} ${D.year}`], W && ['Bobot rapor', 'Sumatif 60%, STS 20%, SAS 20%']].filter(Boolean).map(([a, b]) => [h('dt', null, a), h('dd', null, b)])),
@@ -158,26 +158,26 @@ function redraw(id, fn) { hideTip(); const o = document.getElementById(id), n = 
 
 function secStudents() {
   const body = h('tbody'), J = s => s.v.map((v, j) => [v[3], j]).sort((a, b) => a[0] - b[0]);
-  const keys = { rank: s => s.rank, name: s => nm(s).toLowerCase(), avg: s => s.total, below: s => below(s).length, sas: s => mean(s.v.map(v => v[2])), abs: absn, status: s => lv(s) * 100 + below(s).length };
+  const keys = { no: s => s.no, rank: s => s.rank, name: s => nm(s).toLowerCase(), avg: s => s.total, below: s => below(s).length, sas: s => mean(s.v.map(v => v[2])), abs: absn, status: s => lv(s) * 100 + below(s).length };
   const fill = () => {
     const k = keys[ui.sort], q = ui.q.toLowerCase();
-    const rows = D.students.filter(s => (ui.filter === 'all' || lv(s) === +ui.filter) && nm(s).toLowerCase().includes(q)).sort((a, b) => { const x = k(a), y = k(b); return (x < y ? -1 : x > y ? 1 : a.rank - b.rank) * ui.dir; });
+    const rows = D.students.filter(s => (ui.filter === 'all' || lv(s) === +ui.filter) && nm(s).toLowerCase().includes(q)).sort((a, b) => { const x = k(a), y = k(b); return (x < y ? -1 : x > y ? 1 : a.no - b.no) * ui.dir; });
     body.replaceChildren(...rows.map(s => {
       const w = J(s), lo = w[0], l = lv(s), sa = mean(s.v.map(v => v[2]));
-      return h('tr', { cls: 'click', onclick: e => { if (!e.target.closest('a')) go(s); } }, h('td', { cls: 'num r' }, s.rank),
+      return h('tr', { cls: 'click', onclick: e => { if (!e.target.closest('a')) go(s); } }, h('td', { cls: 'num r' }, s.no),
         h('td', null, h('div', { cls: 'who' }, av(s), h('div', null, link(s), !mask && h('div', { cls: 'muted sm' }, 'NIS ' + s.nis)))),
-        h('td', { cls: 'num r' }, h('b', null, f1(raw(s)))), h('td', null, spark(s)), h('td', { cls: 'num r' }, below(s).length),
+        h('td', { cls: 'num r' }, h('b', null, f1(raw(s)))), h('td', { cls: 'num r' }, s.rank), h('td', null, spark(s)), h('td', { cls: 'num r' }, below(s).length),
         h('td', null, D.subjects[lo[1]].short, ' ', h('b', null, lo[0])), h('td', { cls: 'num r' }, f1(sa)), h('td', { cls: 'num r' }, absn(s)), h('td', null, lets(s)), h('td', null, chip(ST[l], SC[l])));
     }));
-    if (!rows.length) body.append(h('tr', null, h('td', { colspan: 10, cls: 'muted' }, 'Tidak ada siswa yang cocok.')));
+    if (!rows.length) body.append(h('tr', null, h('td', { colspan: 11, cls: 'muted' }, 'Tidak ada siswa yang cocok.')));
   };
-  const th = (t, k, c) => h('th', { cls: c, 'aria-sort': ui.sort === k ? (ui.dir > 0 ? 'ascending' : 'descending') : null }, k ? h('button', { onclick: () => { if (ui.sort === k) ui.dir *= -1; else { ui.sort = k; ui.dir = ['rank', 'name'].includes(k) ? 1 : -1; } redraw('siswa', secStudents); } }, t, ui.sort === k ? (ui.dir > 0 ? ' ▲' : ' ▼') : '') : t);
+  const th = (t, k, c) => h('th', { cls: c, 'aria-sort': ui.sort === k ? (ui.dir > 0 ? 'ascending' : 'descending') : null }, k ? h('button', { onclick: () => { if (ui.sort === k) ui.dir *= -1; else { ui.sort = k; ui.dir = ['no', 'rank', 'name'].includes(k) ? 1 : -1; } redraw('siswa', secStudents); } }, t, ui.sort === k ? (ui.dir > 0 ? ' ▲' : ' ▼') : '') : t);
   const c = l => D.students.filter(s => lv(s) === l).length;
   fill();
   return card('siswa', 'users', 'Siswa di kelas ini', null,
     h('div', { cls: 'ctl' }, [['all', 'Semua ' + D.students.length], ['2', `${ST[2]} ${c(2)}`], ['1', `${ST[1]} ${c(1)}`], ['0', `${ST[0]} ${c(0)}`]].map(([v, t]) => pill(t, ui.filter === v, () => { ui.filter = v; redraw('siswa', secStudents); })),
       h('input', { cls: 'fld', type: 'search', placeholder: 'Cari siswa', 'aria-label': 'Cari siswa', value: ui.q, oninput: e => { ui.q = e.target.value; fill(); } })),
-    h('div', { cls: 'tw' }, h('table', null, h('thead', null, h('tr', null, th('Peringkat', 'rank', 'r'), th('Siswa', 'name'), th('Rata-rata', 'avg', 'r'), th('12 mapel'.replace('12', D.subjects.length)), th('< KKM', 'below', 'r'), th('Terendah'), th('Rata-rata SAS', 'sas', 'r'), th('Absen', 'abs', 'r'), th('A C U'), th('Status', 'status'))), body)),
+    h('div', { cls: 'tw' }, h('table', null, h('thead', null, h('tr', null, th('No', 'no', 'r'), th('Siswa', 'name'), th('Rata-rata', 'avg', 'r'), th('Peringkat', 'rank', 'r'), th('12 mapel'.replace('12', D.subjects.length)), th('< KKM', 'below', 'r'), th('Terendah'), th('Rata-rata SAS', 'sas', 'r'), th('Absen', 'abs', 'r'), th('A C U'), th('Status', 'status'))), body)),
     note('Klik baris untuk membuka halaman siswa. Grafik kecil menunjukkan nilai rapor per mapel mulai dari 50; merah berarti di bawah KKM.'));
 }
 
@@ -186,7 +186,7 @@ function secSubjects() {
   const ord = D.subjects.map((_, i) => i).sort((a, b) => mean(col(b, k)) - mean(col(a, k)));
   const lo = Math.min(60, Math.floor(Math.min(...vals) / 5) * 5), bins = [];
   for (let b = lo; b < 100; b += 5) bins.push([b, b === 95 ? 100 : b + 4]);
-  const inB = b => D.students.filter(s => s.v[j][k] >= b[0] && s.v[j][k] <= b[1]).sort((x, y) => y.v[j][k] - x.v[j][k]), mx = Math.max(...bins.map(b => inB(b).length));
+  const inB = b => D.students.filter(s => s.v[j][k] >= b[0] && s.v[j][k] <= b[1]), mx = Math.max(...bins.map(b => inB(b).length));
   const rk = [...D.students].sort((a, b) => b.v[j][k] - a.v[j][k]), row = s => h('li', null, av(s), h('div', null, link(s)), h('b', { cls: 'num' }, s.v[j][k])), u = vals.filter(v => v < KKM).length;
   return card('mapel', 'file', 'Nilai per mata pelajaran', null,
     h('div', { cls: 'ctl' }, [3, 0, 1, 2].map(c => pill(COMP[c], k === c, () => { ui.comp = c; re(); }))),
@@ -207,12 +207,12 @@ const BL = ['#cce3fd', '#9dc8f7', '#6aabf1', '#2370cd', '#0f4a96'];
 function heatC(v) { if (v < KKM) return ['#fbc4bf', '#7a160e']; const i = Math.min(4, Math.floor((v - KKM) / (101 - KKM) * 5)); return [BL[i], i > 2 ? '#fff' : '#12233b']; }
 function secHeat() {
   const k = ui.heat, re = () => redraw('peta', secHeat), so = ui.hsort;
-  const S = [...D.students].sort((a, b) => so === 'rank' ? a.rank - b.rank : so === 'name' ? a.no - b.no : b.v[so][k] - a.v[so][k] || a.rank - b.rank);
+  const S = [...D.students].sort((a, b) => so === 'rank' ? a.rank - b.rank : so === 'name' ? a.no - b.no : b.v[so][k] - a.v[so][k] || a.no - b.no);
   return card('peta', 'grid', 'Peta nilai siswa dan mapel', null,
-    h('div', { cls: 'ctl' }, [3, 0, 1, 2].map(c => pill(COMP[c], k === c, () => { ui.heat = c; re(); })), pill('Urut peringkat', so === 'rank', () => { ui.hsort = 'rank'; re(); }), pill('Urut nomor', so === 'name', () => { ui.hsort = 'name'; re(); })),
+    h('div', { cls: 'ctl' }, [3, 0, 1, 2].map(c => pill(COMP[c], k === c, () => { ui.heat = c; re(); })), pill('Urut nomor absen', so === 'name', () => { ui.hsort = 'name'; re(); }), pill('Urut peringkat', so === 'rank', () => { ui.hsort = 'rank'; re(); })),
     h('div', { cls: 'leg' }, h('span', null, h('i', { cls: 'dot', style: '--c:#fbc4bf' }), 'Di bawah KKM'), BL.map((c, i) => h('span', null, h('i', { cls: 'dot', style: '--c:' + c }), i ? (i === 4 ? 'Paling tinggi' : '') : 'Tepat di atas KKM'))),
     h('div', { cls: 'tw' }, h('table', { cls: 'heat' }, h('thead', null, h('tr', null, h('th', { cls: 'nm' }, 'Siswa'), D.subjects.map((s, j) => h('th', null, h('button', { title: 'Urutkan menurut ' + s.name, onclick: () => { ui.hsort = j; re(); } }, s.short, so === j ? ' ▼' : ''))))),
-      h('tbody', null, S.map(s => h('tr', null, h('td', { cls: 'nm' }, link(s, first(s))), s.v.map((v, j) => { const c = heatC(v[k]); return h('td', null, h('button', { style: `background:${c[0]};color:${c[1]}`, onclick: () => go(s), 'aria-label': `${nm(s)}, ${D.subjects[j].short}: ${v[k]}`, tip: () => ({ b: first(s), rows: [[null, D.subjects[j].short], ...COMP.map((c, q) => [CV[q], c, v[q]])] }) }, v[k])); })))))),
+      h('tbody', null, S.map(s => h('tr', null, h('td', { cls: 'nm' }, h('span', { cls: 'muted num', style: 'display:inline-block;width:24px' }, s.no), link(s, first(s))), s.v.map((v, j) => { const c = heatC(v[k]); return h('td', null, h('button', { style: `background:${c[0]};color:${c[1]}`, onclick: () => go(s), 'aria-label': `${nm(s)}, ${D.subjects[j].short}: ${v[k]}`, tip: () => ({ b: first(s), rows: [[null, D.subjects[j].short], ...COMP.map((c, q) => [CV[q], c, v[q]])] }) }, v[k])); })))))),
     note('Klik nama mapel untuk mengurutkan, klik sel untuk membuka halaman siswa.'));
 }
 
@@ -247,7 +247,7 @@ function secEks() {
   const L = Object.entries(m).sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0])), mx = L[0][1].length, sel = m[ui.eks] ? ui.eks : L[0][0];
   return card('ekskul', 'trophy', 'Ekstrakurikuler', null, h('div', { cls: 'two' },
     h('div', null, h('p', { cls: 'sub' }, 'Jumlah peserta'), L.map(([n, a]) => h('button', { cls: 'brow', 'aria-pressed': String(n === sel), onclick: () => { ui.eks = n; redraw('ekskul', secEks); }, tip: () => ({ b: n, rows: [[null, 'Peserta', a.length], [null, 'Rata-rata nilai', f1(mean(a.map(x => x[1])))]] }) }, h('span', { cls: 'n' }, n), h('span', { cls: 'bar' }, h('i', { style: `width:${a.length / mx * 100}%` })), h('span', { cls: 'v' }, a.length)))),
-    h('div', null, h('p', { cls: 'sub' }, `Peserta ${sel}, rata-rata nilai ${f1(mean(m[sel].map(x => x[1])))}`), h('ul', { cls: 'list' }, [...m[sel]].sort((a, b) => b[1] - a[1]).map(([s, v]) => h('li', null, av(s), h('div', null, link(s)), h('b', { cls: 'num' }, v)))))));
+    h('div', null, h('p', { cls: 'sub' }, `Peserta ${sel}, rata-rata nilai ${f1(mean(m[sel].map(x => x[1])))}`), h('ul', { cls: 'list' }, m[sel].map(([s, v]) => h('li', null, av(s), h('div', null, link(s)), h('b', { cls: 'num' }, v)))))));
 }
 
 function secCmp() {
