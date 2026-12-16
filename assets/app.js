@@ -74,7 +74,11 @@ const note = (...t) => h('div', { cls: 'note' }, ic('info'), h('div', null, t));
 const pill = (t, on, fn) => h('button', { cls: 'pill', 'aria-pressed': String(on), onclick: fn }, t);
 const li = (icon, c, ...t) => h('li', null, h('span', { cls: 'ib ' + c }, ic(icon)), h('div', null, t));
 const chip = (t, c) => h('span', { cls: 'chip ' + (c || '') }, t);
-const legC = ks => h('div', { cls: 'leg' }, ks.map(k => h('span', null, h('i', { cls: 'sq', style: '--c:' + CV[k] }), COMP[k])), h('span', null, h('i', { cls: 'kk' }), 'KKM ' + KKM));
+const legC = ks => h('div', { cls: 'leg' }, ks.map(k => h('span', null, h('i', { cls: 'dot', style: '--c:' + CV[k] }), COMP[k])), h('span', null, h('i', { cls: 'kk' }), 'KKM ' + KKM));
+const LO = 35, X = v => (v - LO) / (100 - LO) * 100;
+const axis = () => h('div', { cls: 'axis' }, [40, 50, 60, 70, 80, 90, 100].map(v => h('span', { style: `left:${X(v)}%` }, v)));
+const kline = () => h('i', { cls: 'kline', style: `left:${X(KKM)}%` });
+const pt = (v, c, t, o = {}) => h(o.on ? 'button' : 'span', { cls: 'pt ' + (o.cls || ''), style: `left:${X(v)}%;--c:${c}`, tip: t, onclick: o.on, 'aria-label': o.label, tabindex: o.cls === 'ghost' ? '-1' : null }, h('i'));
 /* baris grafik batang 0-100: bars = [[nilai, warna, teks]], avg = garis rata-rata kelas */
 const gbar = (label, bars, t, o = {}) => h('div', { cls: 'grow' + (o.right == null ? '' : ' wr'), tip: t }, h('span', { cls: 'n' }, label),
   h('div', { cls: 'plot' + (bars.length > 1 ? ' multi' : '') }, h('i', { cls: 'kline', style: `left:${KKM}%` }), bars.map(([v, c, x]) => h('div', { cls: 'gb' }, h('i', { style: `width:${v}%;--c:${c}` }), x === '' ? null : h('b', { style: `left:${v}%` }, x == null ? f0(v) : x))), o.avg != null && h('span', { cls: 'tick', style: `left:${o.avg}%` })), o.right != null && h('span', { cls: 'v num' }, o.right));
@@ -217,22 +221,24 @@ function secExam() {
   const dd = D.students.map(s => [s, mean(s.v.map(v => v[2] - v[1]))]).sort((a, b) => a[1] - b[1]);
   return card('ujian', 'activity', 'Perubahan dari STS ke SAS', null, legC([1, 2]), h('div', { cls: 'two' },
     h('div', null, h('p', { cls: 'sub' }, 'Rata-rata kelas per mapel, penurunan terbesar di atas'), ord.map(j => { const a = m(j, 1), b = m(j, 2), t = () => ({ b: sg(b - a) + ' poin', rows: [[null, D.subjects[j].name], [CV[1], 'STS', f1(a)], [CV[2], 'SAS', f1(b)], [null, 'SAS di bawah KKM', col(j, 2).filter(v => v < KKM).length + ' siswa']] });
-      return gbar(D.subjects[j].short, [[a, CV[1], f1(a)], [b, CV[2], f1(b)]], t, { right: sg(b - a) }); }), gaxis(true)),
+      return h('div', { cls: 'srow', tip: t }, h('span', { cls: 'n' }, D.subjects[j].short), h('div', { cls: 'strip' }, kline(), h('i', { cls: 'link', style: `left:${X(Math.min(a, b))}%;width:${X(Math.max(a, b)) - X(Math.min(a, b))}%` }), pt(a, CV[1], t), pt(b, CV[2], t)), h('span', { cls: 'v num' }, sg(b - a))); }),
+      h('div', { cls: 'srow' }, h('span'), axis(), h('span'))),
     h('div', null, h('p', { cls: 'sub' }, 'Siswa dengan penurunan rata-rata terbesar'), h('ul', { cls: 'list' }, dd.slice(0, 8).map(([s, x]) => h('li', null, av(s), h('div', null, link(s), h('div', { cls: 'muted sm' }, `STS ${f1(mean(s.v.map(v => v[1])))}, SAS ${f1(mean(s.v.map(v => v[2])))}`)), chip(sg(x), x <= -10 ? 'r' : x < -5 ? 'o' : '')))))));
 }
 
 const AC = ['var(--c0)', 'var(--c1)', 'var(--c2)'], AN = ['Sakit', 'Izin', 'Alpa'];
 function secAtt() {
   const S = D.students, t = ['s', 'i', 'a'].map(k => S.reduce((x, s) => x + s[k], 0)), tot = t[0] + t[1] + t[2], mxA = Math.max(...S.map(absn), 1);
-  const r = corr(S.map(absn), S.map(raw)), st = Math.abs(r) < .3 ? 'lemah' : Math.abs(r) < .6 ? 'sedang' : 'kuat';
-  const grp = [[0, 0, '0 hari'], [1, 2, '1\u20132 hari'], [3, 4, '3\u20134 hari'], [5, 9, '5\u20139 hari'], [10, 999, '10+ hari']].map(([a, b, t]) => [t, S.filter(s => absn(s) >= a && absn(s) <= b)]).filter(g => g[1].length);
+  const x = S.map(absn), y = S.map(raw), r = corr(x, y), y0 = 5 * Math.floor(Math.min(...y) / 5), y1 = 5 * Math.ceil(Math.max(...y) / 5), st = Math.abs(r) < .3 ? 'lemah' : Math.abs(r) < .6 ? 'sedang' : 'kuat';
+  const grid = []; for (let v = y0; v <= y1; v += 5) grid.push(h('i', { cls: 'gl', style: `bottom:${(v - y0) / (y1 - y0) * 100}%;font-style:normal` }, h('span', null, v)));
+  const xm = mxA + 1, xt = []; for (let v = 0; v <= xm; v += 2) xt.push(h('span', { cls: 'xl', style: `left:${v / xm * 100}%` }, v));
   return card('kehadiran', 'cal', 'Kehadiran', null, h('div', { cls: 'two' },
     h('div', null, h('div', { cls: 'tiles t4' }, tile('Sakit', t[0], 'hari'), tile('Izin', t[1], 'hari'), tile('Alpa', t[2], 'hari', t[2] ? 'r' : ''), tile('Tanpa absen', S.filter(s => !absn(s)).length, 'siswa', 'g')),
       h('div', { cls: 'stack', style: 'margin:18px 0 8px' }, t.map((v, i) => v ? h('i', { style: `flex:${v};--c:${AC[i]}`, tip: () => ({ b: v + ' hari', rows: [[AC[i], AN[i], f1(v / tot * 100) + '%']] }) }) : null)),
       h('div', { cls: 'leg' }, t.map((v, i) => h('span', null, h('i', { cls: 'dot', style: '--c:' + AC[i] }), AN[i], h('b', null, v)))),
-      h('p', { cls: 'sub', style: 'margin-top:20px' }, 'Rata-rata rapor menurut jumlah hari absen'),
-      grp.map(([t, g]) => { const m = mean(g.map(raw)); return gbar(t, [[m, 'var(--c0)', f1(m)]], () => ({ b: f1(m), rows: [[null, t + ' absen', g.length + ' siswa'], ...g.slice(0, 8).map(s => [null, first(s), f1(raw(s))]), ...(g.length > 8 ? [[null, `dan ${g.length - 8} lainnya`]] : [])] }), { right: g.length + ' siswa' }); }), gaxis(true),
-      h('p', { cls: 'muted sm', style: 'margin-top:8px' }, `Korelasi hari absen dan rata-rata rapor: r = ${r.toFixed(2).replace('-', '\u2212').replace('.', ',')} (${st}), dan bukan bukti sebab-akibat.`)),
+      h('p', { cls: 'sub', style: 'margin-top:20px' }, 'Hari absen dan rata-rata rapor'),
+      h('div', { cls: 'sc' }, grid, xt, S.map(s => h('button', { cls: 'pt', style: `left:${absn(s) / xm * 100}%;top:auto;bottom:${(raw(s) - y0) / (y1 - y0) * 100}%;margin-bottom:-12px;--c:var(--c0)`, onclick: () => go(s), 'aria-label': `${nm(s)}: ${absn(s)} hari absen, rata-rata ${f1(raw(s))}`, tip: () => ({ b: first(s), rows: [[null, 'Rata-rata rapor', f1(raw(s))], ...AN.map((n, i) => [AC[i], n, s['sia'[i]] + ' hari'])] }) }, h('i')))),
+      h('p', { cls: 'muted sm', style: 'margin:26px 0 0' }, `Sumbu datar: hari absen. Sumbu tegak: rata-rata rapor. Korelasi r = ${r.toFixed(2).replace('-', '−').replace('.', ',')} (${st}), dan bukan bukti sebab-akibat.`)),
     h('div', null, h('p', { cls: 'sub' }, 'Paling banyak absen'), h('ul', { cls: 'list' }, [...S].sort((a, b) => absn(b) - absn(a)).slice(0, 8).map(s => h('li', null, av(s), h('div', null, link(s), h('div', { cls: 'stack', style: 'height:8px;margin-top:6px', tip: () => ({ b: absn(s) + ' hari', rows: AN.map((n, i) => [AC[i], n, s['sia'[i]]]) }) }, ['s', 'i', 'a'].map((k, i) => s[k] ? h('i', { style: `width:${s[k] / mxA * 100}%;--c:${AC[i]}` }) : null))), chip(absn(s) + ' hari', SC[lvA(s)])))))));
 }
 
@@ -250,7 +256,8 @@ function secCmp() {
   return card('banding', 'swap', 'Bandingkan dua siswa', null,
     h('div', { cls: 'ctl' }, h('i', { cls: 'dot', style: '--c:' + c[0] }), sel(0), h('span', { cls: 'muted' }, 'dan'), h('i', { cls: 'dot', style: '--c:' + c[1] }), sel(1)),
     h('div', { cls: 'tiles', style: 'margin-bottom:18px' }, [A, B].map(s => tile(first(s), f1(raw(s)), `Peringkat ${s.rank}, absen ${absn(s)} hari`)), tile('Selisih rata-rata', sg(raw(A) - raw(B)), 'siswa pertama dikurangi kedua')),
-    D.subjects.map((sb, j) => { const a = A.v[j][3], b = B.v[j][3], t = () => ({ b: sb.name, rows: [[c[0], first(A), a], [c[1], first(B), b]] }); return gbar(sb.short, [[a, c[0]], [b, c[1]]], t, { right: sg(a - b).replace(',0', '') }); }), gaxis(true), h('p', { cls: 'muted sm' }, `Nilai rapor. Garis putus-putus = KKM ${KKM}. Angka kanan = selisih.`));
+    D.subjects.map((sb, j) => { const a = A.v[j][3], b = B.v[j][3], t = () => ({ b: sb.name, rows: [[c[0], first(A), a], [c[1], first(B), b]] }); return h('div', { cls: 'srow', tip: t }, h('span', { cls: 'n' }, sb.short), h('div', { cls: 'strip' }, kline(), h('i', { cls: 'link', style: `left:${X(Math.min(a, b))}%;width:${X(Math.max(a, b)) - X(Math.min(a, b))}%` }), pt(a, c[0], t), pt(b, c[1], t)), h('span', { cls: 'v num' }, sg(a - b).replace(',0', ''))); }),
+    h('div', { cls: 'srow' }, h('span'), axis(), h('span')), h('p', { cls: 'muted sm' }, `Nilai rapor. Garis putus-putus = KKM ${KKM}. Angka kanan = selisih.`));
 }
 
 /* ---------- halaman siswa ---------- */
@@ -274,8 +281,7 @@ function pageStudent(s) {
         W && b.length > 0 && [h('p', { cls: 'sub', style: 'margin-top:20px' }, `SAS yang dibutuhkan agar rapor mencapai ${KKM}`), h('ul', { cls: 'list' }, b.map(j => { const u = needSAS(s.v[j]); return h('li', null, h('span', { cls: 'ib o' }, ic('book')), h('div', null, D.subjects[j].short, h('div', { cls: 'muted sm' }, `Rapor ${s.v[j][3]}, SAS sekarang ${s.v[j][2]}`)), h('b', null, u == null ? 'Tidak cukup dari SAS' : u)); }))]))),
     card('posisi', 'target', 'Nilai rapor per mata pelajaran', null, h('div', { cls: 'leg' }, h('span', null, h('i', { cls: 'sq', style: '--c:var(--c0)' }), 'Nilai ' + first(s)), b.length > 0 && h('span', null, h('i', { cls: 'sq', style: '--c:var(--red)' }), 'Di bawah KKM'), h('span', null, h('i', { cls: 'tk' }), 'Rata-rata kelas'), h('span', null, h('i', { cls: 'kk' }), 'KKM ' + KKM)),
       J.map(j => { const v = s.v[j][3]; return gbar(D.subjects[j].short, [[v, v < KKM ? 'var(--red)' : 'var(--c0)', '']], () => ({ b: String(v), rows: [[null, D.subjects[j].name], [null, 'Rata-rata kelas', f1(cm[j])]] }), { avg: cm[j], right: v }); }), gaxis(true)),
-    card('komponen', 'activity', 'Sumatif, STS, dan SAS', null, legC([0, 1, 2]), h('div', { cls: 'grow wr hd' }, h('span'), h('span'), h('span', { cls: 'v' }, 'Rapor')),
-      J.map(j => { const v = s.v[j]; return gbar(D.subjects[j].short, [0, 1, 2].map(q => [v[q], CV[q]]), () => ({ b: D.subjects[j].name, rows: COMP.map((c, q) => [CV[q], c, v[q]]) }), { right: v[3] }); }), gaxis(true)),
+    card('komponen', 'activity', 'Sumatif, STS, dan SAS', null, legC([0, 1, 2]), J.map(j => { const v = s.v[j], a = v.slice(0, 3), mi = Math.min(...a), ma = Math.max(...a), t = () => ({ b: D.subjects[j].name, rows: COMP.map((c, q) => [CV[q], c, v[q]]) }); return h('div', { cls: 'srow', tip: t }, h('span', { cls: 'n' }, D.subjects[j].short), h('div', { cls: 'strip' }, kline(), h('i', { cls: 'link', style: `left:${X(mi)}%;width:${X(ma) - X(mi)}%` }), a.map((x, q) => pt(x, CV[q], t))), h('span', { cls: 'v num', title: 'Rapor' }, v[3])); }), h('div', { cls: 'srow' }, h('span'), axis(), h('span')), h('p', { cls: 'muted sm' }, 'Angka kanan = nilai rapor. Titik yang berimpit berarti nilainya sama.')),
     card('rincian', 'file', 'Rincian nilai', null, h('div', { cls: 'tw' }, h('table', null, h('thead', null, h('tr', null, h('th', null, 'Mata pelajaran'), [...COMP, 'Rata-rata kelas'].map(c => h('th', { cls: 'r' }, c)), h('th', null, 'Keterangan'))), h('tbody', null, J.map(j => { const v = s.v[j]; return h('tr', null, h('td', null, D.subjects[j].name), v.map((x, q) => h('td', { cls: 'r num' }, q === 3 ? h('b', null, x) : x)), h('td', { cls: 'r num' }, f1(cm[j])), h('td', null, v[3] < KKM ? chip('Di bawah KKM', 'r') : v[3] < KKM + 5 ? chip('Tipis di atas KKM', 'o') : chip('Tercapai', 'g'))); }), h('tr', null, h('td', null, h('b', null, 'Jumlah')), h('td', { colspan: 3 }), h('td', { cls: 'r num' }, h('b', null, s.total)), h('td', { colspan: 2 })))))),
     s.notes && card('catatan', 'book', 'Catatan wali kelas', null, s.notes.map(([t, x]) => h('div', { cls: 'cmt' }, h('p', { cls: 'sub' }, t), h('p', null, x))))
   ];
