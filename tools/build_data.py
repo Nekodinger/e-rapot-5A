@@ -3,12 +3,13 @@
 
     pip install openpyxl cryptography
     python tools/build_data.py ledger.xlsx    # data baru
+    python tools/build_data.py ledger.xlsx catatan.html    # + catatan wali kelas (halaman SmartSchool)
     python tools/build_data.py --password     # password baru
 
 Kunci data dibaca dari variabel lingkungan LEDGER_KEY. Bila kosong, kunci baru
 dibuat dan harus disimpan di Vercel. File .xlsx asli tidak pernah dipublikasikan.
 """
-import base64, getpass, hashlib, json, os, re, sys
+import base64, getpass, hashlib, html, json, os, re, sys
 from pathlib import Path
 
 import openpyxl
@@ -70,11 +71,35 @@ def parse(path):
             "year": year.group(0) if year else "", "subjects": subjects, "students": students}
 
 
+NOTES = [("TENGAH_ID", "Tengah semester (Indonesia)"), ("AKHIR_ID", "Akhir semester (Indonesia)"),
+         ("TENGAH_EN", "Mid-semester (English)"), ("AKHIR_EN", "End of semester (English)")]
+
+
+def parse_notes(path, data):
+    """Baca catatan dari halaman 'Catatan Walas' yang disimpan, dicocokkan lewat NIS."""
+    page, found = Path(path).read_text(encoding="utf8"), {}
+    for row in re.findall(r"<tr>(.*?)</tr>", page, re.S):
+        nis = re.search(r"NIS</strong>\s*:\s*(\d+)", row)
+        if not nis:
+            continue
+        vals = {f: html.unescape(t).strip() for f, t in
+                re.findall(r'value="(\w+)" name="field">.*?<textarea[^>]*>(.*?)</textarea>', row, re.S)}
+        found[nis.group(1)] = [[label, vals[k]] for k, label in NOTES if vals.get(k)]
+    n = 0
+    for s in data["students"]:
+        if found.get(s["nis"]):
+            s["notes"] = found[s["nis"]]
+            n += 1
+    if not n:
+        sys.exit("Tidak ada catatan yang terisi di file HTML. Periksa pilihan semesternya.")
+    print(f"Catatan wali kelas: {n} dari {len(data['students'])} siswa")
+
+
 b64 = lambda b: base64.b64encode(b).decode()
 
 
 def main():
-    if len(sys.argv) != 2:
+    if len(sys.argv) not in (2, 3):
         sys.exit(__doc__)
     if sys.argv[1] == "--password":
         pw = os.environ.get("LEDGER_PASSWORD") or getpass.getpass("Password website: ")
@@ -83,6 +108,8 @@ def main():
         print(f"LEDGER_PASS={b64(salt)}:{b64(h)}")
         return
     data = parse(sys.argv[1])
+    if len(sys.argv) == 3:
+        parse_notes(sys.argv[2], data)
     env = os.environ.get("LEDGER_KEY")
     key, iv = base64.b64decode(env) if env else os.urandom(32), os.urandom(12)
     raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode()
