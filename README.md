@@ -25,6 +25,8 @@ pip install openpyxl cryptography
 python tools/build_data.py "path/ke/ledger.xlsx"
 ```
 
+Untuk menyertakan catatan wali kelas, tambahkan halaman Catatan Walas SmartSchool yang disimpan sebagai HTML: `python tools/build_data.py ledger.xlsx catatan.html`. Jangan unggah file HTML itu ke GitHub.
+
 Unggah `assets/data.js` yang baru, simpan `LEDGER_KEY` yang tercetak ke Vercel, lalu Redeploy. Format kolom ledger harus sama.
 
 ## Aturan yang dipakai
